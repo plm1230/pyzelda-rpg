@@ -91,6 +91,30 @@ class Game:
         # Menu state
         self.selected_menu_option = 0  # 0 = Start, 1 = Quit
 
+        # Map system
+        self.current_map_id = 'default'  # can be changed for other maps
+        self.player = None
+
+        # Check for save file
+        save_path = 'savegame.json'
+        loaded_data = None
+        self.show_save_dialog = False
+        self.save_dialog_result = None
+        if os.path.exists(save_path):
+            self.show_save_dialog = True
+            self.save_dialog_result = None
+
+        # Create player and level (but only if not in start state)
+        if loaded_data and 'player' in loaded_data:
+            # If loading, player will be created by Level and then extracted
+            self.level = Level(self.current_map_id, player=None, loaded_data=loaded_data, on_transition=self.handle_transition)
+            self.player = self.level.player
+        else:
+            # New game
+            self.player = None  # Will be created by Level
+            self.level = Level(self.current_map_id, player=self.player, loaded_data=None, on_transition=self.handle_transition)
+            self.player = self.level.player
+
     def _init_death_particles(self):
         """Initialize death screen particles with random properties"""
         self.death_particles = []
@@ -146,30 +170,6 @@ class Game:
 
         text_rect = rendered_text.get_rect(center=center_pos)
         self.screen.blit(rendered_text, text_rect)
-
-        # Map system
-        self.current_map_id = 'default'  # can be changed for other maps
-        self.player = None
-
-        # Check for save file
-        save_path = 'savegame.json'
-        loaded_data = None
-        self.show_save_dialog = False
-        self.save_dialog_result = None
-        if os.path.exists(save_path):
-            self.show_save_dialog = True
-            self.save_dialog_result = None
-
-        # Create player and level (but only if not in start state)
-        if loaded_data and 'player' in loaded_data:
-            # If loading, player will be created by Level and then extracted
-            self.level = Level(self.current_map_id, player=None, loaded_data=loaded_data, on_transition=self.handle_transition)
-            self.player = self.level.player
-        else:
-            # New game
-            self.player = None  # Will be created by Level
-            self.level = Level(self.current_map_id, player=self.player, loaded_data=None, on_transition=self.handle_transition)
-            self.player = self.level.player
 
     def show_start_screen(self):
         # Background
@@ -324,9 +324,16 @@ class Game:
                             # Reset player health and position
                             if self.player:
                                 self.player.health = self.player.stats['health']
+                                self.player.energy = self.player.stats['energy']
                                 spawn_pos = self.level._player_spawn_pos if self.level._player_spawn_pos else (100, 100)
                                 self.player.pos = pygame.math.Vector2(spawn_pos)
                                 self.player.rect.center = spawn_pos
+                                self.player.hitbox.center = spawn_pos
+                                self.player.vulnerable = True
+                                self.player.attacking = False
+                                self.player.status = 'down_idle'
+                                self.player.direction.x = 0
+                                self.player.direction.y = 0
                         elif event.key == pygame.K_ESCAPE:
                             pygame.quit()
                             sys.exit()
