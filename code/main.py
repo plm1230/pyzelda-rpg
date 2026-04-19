@@ -320,8 +320,6 @@ class Game:
                     if event.type == pygame.KEYDOWN:
                         if event.key == pygame.K_r:
                             # Restart game
-                            self.game_state = 'game'
-                            # Reset player health and position
                             if self.player:
                                 self.player.health = self.player.stats['health']
                                 self.player.energy = self.player.stats['energy']
@@ -329,11 +327,13 @@ class Game:
                                 self.player.pos = pygame.math.Vector2(spawn_pos)
                                 self.player.rect.center = spawn_pos
                                 self.player.hitbox.center = spawn_pos
-                                self.player.vulnerable = True
+                                self.player.vulnerable = False
+                                self.player.hurt_time = pygame.time.get_ticks()
                                 self.player.attacking = False
                                 self.player.status = 'down_idle'
                                 self.player.direction.x = 0
                                 self.player.direction.y = 0
+                                self.game_state = 'game'
                         elif event.key == pygame.K_ESCAPE:
                             pygame.quit()
                             sys.exit()
